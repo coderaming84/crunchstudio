@@ -1,1 +1,7 @@
-# crunchstudio
+# Crunch Studio website
+
+https://crunchstudio.customercareone.com, served by GitHub Pages from `main` (root).
+
+- `index.html` the game's page, `privacy-policy.html` its privacy policy.
+- `CNAME` holds the address. The DNS record is a CNAME from `crunchstudio` to `coderaming84.github.io`.
+- `app-ads.txt` is the AdMob seller file. The main domain keeps its own copy.
