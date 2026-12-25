@@ -4,59 +4,98 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crunch Studio: Squish Beats – ASMR rhythm game with caricatures of your friends</title>
-<meta name="description" content="Scan your friends into funny caricatures and squish them on the beat. A satisfying ASMR rhythm game with 50 levels, 10 bosses and no photo ever saved. Free on Android.">
+<meta name="description" content="Scan your friends into funny caricatures and squish them on the beat across 10 worlds. A satisfying ASMR rhythm game with 50 levels and 10 bosses. No photo is ever saved.">
 <link rel="canonical" href="https://crunchstudio.customercareone.com/">
-<link rel="icon" href="icon.png">
+<link rel="icon" href="/icon.png">
+<meta name="theme-color" content="#120a2e">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Crunch Studio: Squish Beats">
-<meta property="og:description" content="Turn your friends into caricatures and squish them on the beat. ASMR rhythm game for Android.">
+<meta property="og:description" content="Turn your friends into caricatures and squish them on the beat, across 10 worlds. ASMR rhythm game for Android.">
 <meta property="og:url" content="https://crunchstudio.customercareone.com/">
-<meta property="og:image" content="https://crunchstudio.customercareone.com/feature-graphic.png">
+<meta property="og:image" content="https://crunchstudio.customercareone.com/img/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css">
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "MobileApplication",
-  "name": "Crunch Studio: Squish Beats",
-  "operatingSystem": "Android 8.0+",
-  "applicationCategory": "GameApplication",
-  "genre": "Music, Rhythm",
-  "description": "Scan your friends into funny caricatures and squish them on the beat. 50 levels, 10 worlds, 10 bosses, Endless mode.",
-  "contentRating": "Ages 13+",
-  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
-  "installUrl": "https://play.google.com/store/apps/details?id=com.crunchstudio.game",
-  "image": "https://crunchstudio.customercareone.com/icon.png"
-}
-</script>
+<link rel="preload" href="/fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/img/friends.webp" as="image">
+<link rel="stylesheet" href="/style.css?v=2">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "MobileApplication", "@id": "https://crunchstudio.customercareone.com/#game", "name": "Crunch Studio: Squish Beats", "url": "https://crunchstudio.customercareone.com/", "operatingSystem": "Android 8.0+", "applicationCategory": "GameApplication", "genre": "Music, Rhythm", "description": "Scan your friends into funny caricatures and squish them on the beat. 50 levels, 10 worlds, 10 bosses, Endless mode.", "contentRating": "Ages 13+", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "image": "https://crunchstudio.customercareone.com/icon.png", "screenshot": ["https://crunchstudio.customercareone.com/img/screen1.webp", "https://crunchstudio.customercareone.com/img/screen2.webp", "https://crunchstudio.customercareone.com/img/screen3.webp", "https://crunchstudio.customercareone.com/img/screen4.webp"]}, {"@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Crunch Studio free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Levels 1 to 20 are free with ads. A one-time purchase removes the ads and opens levels 21 to 50 and Endless mode."}}, {"@type": "Question", "name": "Does it work offline?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, you can play without internet. Ads and purchases need a connection."}}, {"@type": "Question", "name": "Who can play?", "acceptedAnswer": {"@type": "Answer", "text": "Players aged 13 and over. Only scan people who have said OK."}}, {"@type": "Question", "name": "Is my photo saved?", "acceptedAnswer": {"@type": "Answer", "text": "No. The camera checks for a live person and measures colours and proportions, all on your phone. No photo or video is saved or sent."}}, {"@type": "Question", "name": "Which phones does it run on?", "acceptedAnswer": {"@type": "Answer", "text": "Android 8.0 or newer."}}]}]}</script>
 </head>
 <body>
+<a class="skip" href="#mission">Skip to the content</a>
+<header class="top"><div class="w"><a class="home" href="/"><img src="/icon.png" width="44" height="44" alt="">Crunch Studio</a><nav aria-label="Page"><a href="#mission">How to play</a><a href="#worlds">Worlds</a><a href="#questions">Questions</a></nav></div></header>
 <main>
-<div class="hero">
-<img src="icon.png" alt="Crunch Studio app icon: a squished caricature face">
-<div>
-<h1>Crunch Studio: Squish Beats</h1>
-<p>Turn your friends into funny caricatures, then squish them on the beat.</p>
+<section class="hero" id="hero">
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="w say">
+<h1><small>Crunch Studio: Squish Beats</small>Your friends just escaped into space</h1>
+<p>Scan them into funny caricatures, chase them through 10 worlds and squish them on the beat.</p>
+<div class="cta"><!-- When the game is public, replace the next line with: <a class="btn" href="https://play.google.com/store/apps/details?id=com.crunchstudio.game">Get it on Google Play</a> --><span class="btn">Coming soon to Google Play</span></div>
+</div>
+<div class="hud"><output id="score">Tap a friend to squish them</output><button id="snd" type="button" aria-pressed="true">Sound on</button></div>
+</section>
+
+<section class="steps w" id="mission">
+<h2>Three things to do on every mission</h2>
+<ol>
+<li><div class="pic scan"><div class="f" style="--i:1"></div></div><h3>Scan a friend</h3><p>The camera measures the face and draws a caricature: big nose, wild hair, all of it.</p></li>
+<li><div class="pic flat"><div class="f" style="--i:3;--m:1"></div><b>SQUEAK!</b></div><h3>Squish on the beat</h3><p>Tap when they reach the ring. Hit six in a row for Fever and double points.</p></li>
+<li><div class="pic"><img class="boss" src="img/boss5-angry.webp" width="238" height="330" alt="Astro Kitty, one of the ten bosses"></div><h3>Beat the boss</h3><p>Every fifth level a giant kitty blocks the way, and each one has its own trick.</p></li>
+</ol>
+</section>
+
+<section class="voyage" id="worlds">
+<div class="w">
+<h2>Ten worlds on one flight path</h2>
+<p class="lead">Every world changes the rules, and every play remixes the beat, the music and the costumes. After level 50, Endless mode keeps getting faster.</p>
+<ol class="route" id="route">
+<li><div class="planet"><div class="globe"><i><img src="img/world1.webp" width="440" height="440" alt="" loading="lazy"><img src="img/world1.webp" width="440" height="440" alt="" loading="lazy"></i></div><img class="boss" src="img/boss1.webp" width="318" height="272" alt="Pillow Kitty, the boss of Pillow Party" loading="lazy"></div>
+<div class="info"><p class="lv">Levels 1 to 5</p><h3>Pillow Party</h3><p>Hold the long notes, and take your finger off when someone shouts FREEZE.</p><p class="bs">Boss: Pillow Kitty throws alarm clocks.</p></div></li>
+<li><div class="planet"><div class="globe"><i><img src="img/world2.webp" width="440" height="440" alt="" loading="lazy"><img src="img/world2.webp" width="440" height="440" alt="" loading="lazy"></i></div><img class="boss" src="img/boss2.webp" width="330" height="278" alt="Candy Kitty, the boss of Candy Land" loading="lazy"></div>
+<div class="info"><p class="lv">Levels 6 to 10</p><h3>Candy Land</h3><p>Gift boxes hide giant friends. Open one and squish as fast as you can.</p><p class="bs">Boss: Candy Kitty throws sour candy.</p></div></li>
+<li><div class="planet"><div class="globe"><i><img src="img/world3.webp" width="440" height="440" alt="" loading="lazy"><img src="img/world3.webp" width="440" height="440" alt="" loading="lazy"></i></div><img class="boss" src="img/boss3.webp" width="304" height="330" alt="Surf Kitty, the boss of Splash Beach" loading="lazy"></div>
+<div class="info"><p class="lv">Levels 11 to 15</p><h3>Splash Beach</h3><p>Friends bounce here. Squish them once, then catch them where they land.</p><p class="bs">Boss: Surf Kitty throws crabs and sends waves.</p></div></li>
+<li><div class="planet"><div class="globe"><i><img src="img/world4.webp" width="440" height="440" alt="" loading="lazy"><img src="img/world4.webp" width="440" height="440" alt="" loading="lazy"></i></div><img class="boss" src="img/boss4.webp" width="274" height="330" alt="Snow Kitty, the boss of Snow Day" loading="lazy"></div>
+<div class="info"><p class="lv">Levels 16 to 20</p><h3>Snow Day</h3><p>Snow clouds hide the lanes. Remember who is coming down where.</p><p class="bs">Boss: Snow Kitty throws icicles.</p></div></li>
+<li><div class="planet"><div class="globe"><i><img src="img/world5.webp" width="440" height="440" alt="" loading="lazy"><img src="img/world5.webp" width="440" height="440" alt="" loading="lazy"></i></div><img class="boss" src="img/boss5.webp" width="238" height="330" alt="Astro Kitty, the boss of Space Bounce" loading="lazy"></div>
+<div class="info"><p class="lv">Levels 21 to 25</p><h3>Space Bounce</h3><p>No gravity. Friends hang in the air, then drop without warning.</p><p class="bs">Boss: Astro Kitty throws meteors and fires a beam.</p></div></li>
+<li><div class="planet"><div class="globe"><i><img src="img/world6.webp" width="440" height="440" alt="" loading="lazy"><img src="img/world6.webp" width="440" height="440" alt="" loading="lazy"></i></div><img class="boss" src="img/boss6.webp" width="198" height="330" alt="Jungle Kitty, the boss of Jungle Jam" loading="lazy"></div>
+<div class="info"><p class="lv">Levels 26 to 30</p><h3>Jungle Jam</h3><p>Friends swing from lane to lane. Tap where they land.</p><p class="bs">Boss: Jungle Kitty throws coconuts and roars.</p></div></li>
+<li><div class="planet"><div class="globe"><i><img src="img/world7.webp" width="440" height="440" alt="" loading="lazy"><img src="img/world7.webp" width="440" height="440" alt="" loading="lazy"></i></div><img class="boss" src="img/boss7.webp" width="308" height="330" alt="Dino Kitty, the boss of Dino Valley" loading="lazy"></div>
+<div class="info"><p class="lv">Levels 31 to 35</p><h3>Dino Valley</h3><p>Some friends run for their lives. A red mark shows which lane.</p><p class="bs">Boss: Dino Kitty throws bones and stomps.</p></div></li>
+<li><div class="planet"><div class="globe"><i><img src="img/world8.webp" width="440" height="440" alt="" loading="lazy"><img src="img/world8.webp" width="440" height="440" alt="" loading="lazy"></i></div><img class="boss" src="img/boss8.webp" width="278" height="330" alt="Robo Kitty, the boss of Toy Factory" loading="lazy"></div>
+<div class="info"><p class="lv">Levels 36 to 40</p><h3>Toy Factory</h3><p>Friends come packed in toy capsules. Tap twice: open, then squish.</p><p class="bs">Boss: Robo Kitty throws loose bolts and locks you out with a code.</p></div></li>
+<li><div class="planet"><div class="globe"><i><img src="img/world9.webp" width="440" height="440" alt="" loading="lazy"><img src="img/world9.webp" width="440" height="440" alt="" loading="lazy"></i></div><img class="boss" src="img/boss9.webp" width="317" height="330" alt="Cloud Kitty, the boss of Cloud Castle" loading="lazy"></div>
+<div class="info"><p class="lv">Levels 41 to 45</p><h3>Cloud Castle</h3><p>Halfway down, friends turn invisible. Trust your memory.</p><p class="bs">Boss: Cloud Kitty throws thunderclouds and makes copies of itself.</p></div></li>
+<li><div class="planet"><div class="globe"><i><img src="img/world10.webp" width="440" height="440" alt="" loading="lazy"><img src="img/world10.webp" width="440" height="440" alt="" loading="lazy"></i></div><img class="boss" src="img/boss10.webp" width="330" height="291" alt="DJ Kitty, the boss of Neon City" loading="lazy"></div>
+<div class="info"><p class="lv">Levels 46 to 50</p><h3>Neon City</h3><p>Lights out. Friends light up only on the beat.</p><p class="bs">Boss: DJ Kitty sends its kittens and spins the record.</p></div></li>
+</ol>
+</div>
+</section>
+
+<section class="look">
+<div class="w">
+<h2>Straight from the game</h2>
+<div class="phones">
+<figure><img src="img/screen3.webp" width="520" height="1040" loading="lazy" alt="Game screen: three friends with crowns fall down three lanes in space, combo 23"><figcaption>Fever in Space Bounce</figcaption></figure>
+<figure><img src="img/screen1.webp" width="520" height="1040" loading="lazy" alt="Game screen: Candy Kitty holds a lollipop above three lanes while a friend is squished"><figcaption>Candy Kitty takes a hit</figcaption></figure>
+<figure><img src="img/screen2.webp" width="520" height="1040" loading="lazy" alt="Game screen: Surf Kitty with the message Wave, swipe up"><figcaption>Surf Kitty sends a wave</figcaption></figure>
+<figure><img src="img/screen4.webp" width="520" height="1040" loading="lazy" alt="Game screen: a big record with the message Scratch, rub left and right"><figcaption>Scratch the record in Neon City</figcaption></figure>
 </div>
 </div>
-<a class="btn" href="https://play.google.com/store/apps/details?id=com.crunchstudio.game">Get it on Google Play</a>
+</section>
 
-<h2>A satisfying ASMR rhythm game starring your friends</h2>
-<p>Scan a friend with your camera and their caricature falls down the lanes. Tap on the beat to squish it with a boing, squeak, crunch or pop. Hit six in a row for Fever and double points; miss one and it sticks its tongue out and runs away.</p>
-
-<div class="grid">
-<div class="card"><b>Caricatures of real people</b><p>Face shape, eyes, nose, mouth and colours are measured in a live scan and playfully exaggerated.</p></div>
-<div class="card"><b>50 levels, 10 bosses</b><p>From Pillow Party to Neon City, then Endless mode.</p></div>
-<div class="card"><b>Never the same twice</b><p>Every play remixes the beat, the music key, the scene and the costumes.</p></div>
-<div class="card"><b>No photo is ever saved</b><p>The camera only checks for a live person and measures colours and proportions, on your phone.</p></div>
+<section class="ask" id="questions">
+<div class="w">
+<div><h2>No photo is ever saved</h2><div class="safe"><div class="f" style="--i:4;--m:2"></div><p>The scan happens on your phone. It keeps a few numbers to draw the caricature, never a picture.</p><a href="privacy-policy.html">Read the privacy policy</a></div></div>
+<div><details open><summary>Is Crunch Studio free?</summary><p>Yes. Levels 1 to 20 are free with ads. A one-time purchase removes the ads and opens levels 21 to 50 and Endless mode.</p></details><details><summary>Does it work offline?</summary><p>Yes, you can play without internet. Ads and purchases need a connection.</p></details><details><summary>Who can play?</summary><p>Players aged 13 and over. Only scan people who have said OK.</p></details><details><summary>Is my photo saved?</summary><p>No. The camera checks for a live person and measures colours and proportions, all on your phone. No photo or video is saved or sent.</p></details><details><summary>Which phones does it run on?</summary><p>Android 8.0 or newer.</p></details></div>
 </div>
+</section>
 
-<h2>Frequently asked questions</h2>
-<p><b>Is Crunch Studio free?</b> Levels 1–20 are free with ads. A one-time purchase unlocks levels 21–50 and Endless mode.</p>
-<p><b>Does it work offline?</b> Yes. Ads and purchases need a connection.</p>
-<p><b>Who can play?</b> Players aged 13 and over. Only scan people who have said OK.</p>
-
-<footer><a href="privacy-policy.html">Privacy policy</a> · Contact: through the app's <a href="https://play.google.com/store/apps/details?id=com.crunchstudio.game">Google Play page</a></footer>
+<section class="end">
+<div class="w"><h2>The kitties are waiting</h2><div class="cta"><!-- Replace this line too when the game is public --><span class="btn">Coming soon to Google Play</span></div>
+<div class="gang" aria-hidden="true"><img src="img/boss6.webp" alt="" loading="lazy"><img src="img/boss9.webp" alt="" loading="lazy"><img src="img/boss4.webp" alt="" loading="lazy"><img src="img/boss2-angry.webp" alt="" loading="lazy"><img src="img/boss7-angry.webp" alt="" loading="lazy"><img src="img/boss10-angry.webp" alt="" loading="lazy"><img src="img/boss5-angry.webp" alt="" loading="lazy"><img src="img/boss8.webp" alt="" loading="lazy"><img src="img/boss3.webp" alt="" loading="lazy"><img src="img/boss1.webp" alt="" loading="lazy"></div></div>
+</section>
 </main>
+<footer class="foot"><div class="w"><span>Crunch Studio: Squish Beats</span><a href="/privacy-policy.html">Privacy policy</a><a href="https://customercareone.com/contact/">Contact</a></div></footer>
+<script src="/site.js?v=1" defer></script>
 </body>
 </html>
