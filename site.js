@@ -48,18 +48,26 @@ function frame(now){
  bits=bits.filter(b=>t-b.t<.9);for(const b of bits){const u=t-b.t;c.globalAlpha=1-u/.9;if(b.s){c.save();c.translate(b.x,b.y-u*70);c.rotate(-.08);c.font='800 '+(wide()?34:26)+'px Unbounded,sans-serif';c.textAlign='center';c.lineWidth=8;c.lineJoin='round';c.strokeStyle='#1b0f45';c.strokeText(b.s,0,0);c.fillStyle=b.c;c.fillText(b.s,0,0);c.restore()}else{c.fillStyle=b.c;c.beginPath();c.arc(b.x+b.vx*u,b.y+b.vy*u+420*u*u,b.r,0,TAU);c.fill()}}c.globalAlpha=1;
  raf=seenIt&&!document.hidden&&(!calm||bits.length||run.some(f=>f.sq))?requestAnimationFrame(frame):0}
 const go=()=>{if(!raf&&art.complete&&W){last=performance.now();raf=requestAnimationFrame(frame)}};
-/* small squish sounds, only after a tap */
-function squish(k){if(!sound)return;try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();const n=ac.currentTime+.01,g=ac.createGain();g.connect(ac.destination);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.32,n+.012);g.gain.exponentialRampToValueAtTime(.0001,n+[.42,.2,.16,.13][k]);
- if(k==2){const b=ac.createBuffer(1,ac.sampleRate*.17,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(Math.random()<.13?1:.12);const s=ac.createBufferSource();s.buffer=b;s.connect(g);s.start(n);return}
- const o=ac.createOscillator(),[a,z,e]=[[190,95,.36],[620,1250,.13],0,[330,880,.09]][k];o.type=k==1?'triangle':'sine';o.frequency.setValueAtTime(a,n);o.frequency.exponentialRampToValueAtTime(z,n+e);if(!k){const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=17;lg.gain.value=46;l.connect(lg).connect(o.frequency);l.start(n);l.stop(n+.45)}o.connect(g);o.start(n);o.stop(n+.46)}catch(e){}}
+/* squish sounds: made ready while the page loads, so that a tap only has to start them. The audio device is woken by the first
+   touch or key anywhere on the page and then stays awake, because waking it is what makes a first sound late. */
+const SND=[];
+const AC=window.AudioContext||window.webkitAudioContext,OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+if(OC)[.42,.17,.16,.12].forEach((d,k)=>{const o=new OC(1,Math.ceil(44100*d),44100),g=o.createGain();g.connect(o.destination);g.gain.setValueAtTime(.55,0);g.gain.exponentialRampToValueAtTime(.4,d*.35);g.gain.exponentialRampToValueAtTime(.001,d);
+ const nz=o.createBuffer(1,o.length,44100),a=nz.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(k==2?(Math.random()<.13?1:.12):Math.exp(-i/90)*.5);const n=o.createBufferSource();n.buffer=nz;n.connect(g);n.start(0);
+ if(k!=2){const v=o.createOscillator(),[f,z,e]=[[260,95,.36],[620,1250,.13],0,[330,880,.09]][k];v.type=k==1?'triangle':'sine';v.frequency.setValueAtTime(f,0);v.frequency.exponentialRampToValueAtTime(z,e);if(!k){const l=o.createOscillator(),lg=o.createGain();l.frequency.value=17;lg.gain.value=46;l.connect(lg).connect(v.frequency);l.start(0)}v.connect(g);v.start(0)}
+ o.oncomplete=e=>{SND[k]=e.renderedBuffer};o.startRendering()});
+const wake=()=>{if(!sound||!AC)return;try{if(!ac)ac=new AC({latencyHint:'interactive'});if(ac.state!='running')ac.resume()}catch(e){}};
+for(const e of['pointerdown','keydown','touchstart'])addEventListener(e,wake,{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
+function squish(k){if(!sound||!ac||!SND[k])return;const s=ac.createBufferSource();s.buffer=SND[k];s.playbackRate.value=.94+Math.random()*.12;s.connect(ac.destination);s.start()}
 const tell=()=>{$('score').textContent=score?`${score} squished`+(streak>1?`, ${streak} in a row`:''):'Tap the circle when a friend is in it'};
 /* a tap belongs to the lane under the finger. It squishes the friend in that ring; anywhere else it only says why not */
 function press(l){tap[l+1]=t;const p=at(l,1),f=run.find(f=>f.lane===l&&inRing(f)),say=(s,k,y=0)=>bits.push({t,x:p.x,y:p.y-CH*size()*.75+y,s,c:k});
  if(!f){const n=run.some(f=>f.lane===l&&!f.sq&&!f.off&&f.z>.45);say(n?'Too early':'Nobody here','#fff',50);if(streak){streak=0;tell()}go();return}
- const q=at(l,f.z),k=f.who%4;f.sq=t;score++;streak++;tell();say(WORDS[k]+'!',COL[k]);for(let i=0;i<14;i++)bits.push({t,x:q.x,y:q.y-20,vx:(Math.random()-.5)*430,vy:-(90+Math.random()*260),r:2+Math.random()*5,c:COL[i%4]});squish(k);if(calm)run.push({lane:l,z:1,i:turn*3%8,who:turn++,sq:0,off:0});go()}
+ const q=at(l,f.z),k=f.who%4;squish(k);f.sq=t;score++;streak++;tell();say(WORDS[k]+'!',COL[k]);for(let i=0;i<14;i++)bits.push({t,x:q.x,y:q.y-20,vx:(Math.random()-.5)*430,vy:-(90+Math.random()*260),r:2+Math.random()*5,c:COL[i%4]});if(calm)run.push({lane:l,z:1,i:turn*3%8,who:turn++,sq:0,off:0});go()}
 cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(y<hor())return;let l=0,bd=1e9;for(const i of[-1,0,1]){const d=Math.abs(x-at(i,1).x);if(d<bd){bd=d;l=i}}const p=at(l,1);if(bd<laneW()*.5&&y>p.y-CH*size()&&y<p.y+laneW()*.3)press(l);else if(!bits.some(b=>b.s)){bits.push({t,x:at(0,1).x,y:near()-CH*size()*.75+50,s:'Tap in the circle',c:'#fff'});go()}});
 addEventListener('keydown',e=>{const l={ArrowLeft:-1,ArrowDown:0,ArrowRight:1,1:-1,2:0,3:1}[e.key];if(l==null||!seenIt||e.key=='ArrowDown'||/INPUT|TEXTAREA/.test(e.target.tagName))return;press(l)});
-$('snd').addEventListener('click',()=>{sound=!sound;$('snd').textContent=sound?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',sound)});
+$('snd').addEventListener('click',()=>{sound=!sound;wake();$('snd').textContent=sound?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',sound)});
 const size0=()=>{if(cv.clientWidth==W&&Math.abs(cv.clientHeight-H)<2)return;paint();if(raf){cancelAnimationFrame(raf);raf=0}go()};
 art.onload=()=>{paint();(calm?[1,.8,.55,.28]:[.8,.55,.28]).forEach(spawn);next=.7;go()};art.src='/img/friends.webp';kitty.src='/img/boss5.webp';kitty.onload=go;
 new ResizeObserver(()=>{if(art.complete&&art.naturalWidth)size0()}).observe(cv);
