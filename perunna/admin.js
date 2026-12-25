@@ -93,7 +93,7 @@ const news=el('div'),all=el('div');
 function fillTell(){const N=D.issues.filter(fresh),R=D.issues.filter(i=>!N.includes(i)),L=R.filter(i=>i.state=='open'),C=R.filter(i=>i.state!='open');
  news.replaceChildren(...N.length?[el('section',{className:'card'},el('h2',{},N.length==1?'New answer':`New answers (${N.length})`),el('ul',{className:'list'},N.map(i=>talkRow(i,1))))]:[]);
  all.replaceChildren(el('section',{className:'card'},el('h2',{},'Open instructions'),L.length?el('ul',{className:'list'},L.map(i=>talkRow(i))):el('p',{className:'hint'},'Nothing else is open. What you send appears here with its progress and the answer.')),
-  ...C.length?[el('section',{className:'card'},el('h2',{},'Finished'),el('ul',{className:'list'},C.slice(0,5).map(i=>talkRow(i))),C.length>5?el('details',{},el('summary',{},`Older ones (${C.length-5})`),el('ul',{className:'list'},C.slice(5).map(itemRow))):null)]:[])}
+  ...C.length?[el('details',{className:'old'},el('summary',{},'Show old instructions'),el('section',{className:'card'},el('ul',{className:'list'},C.map(itemRow))))]:[])}
 function tellPane(){if(open)return thread(open);fillTell();return[news,composer(),all]}
 
 /* shows message text safely: bold, web links and pictures, everything else as plain text */
