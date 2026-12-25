@@ -38,3 +38,4 @@ small,.hint{display:block;color:var(--dim);font-size:15px;font-weight:400}label 
 .code{font:600 19px/1.4 ui-monospace,Menlo,Consolas,monospace!important;text-align:center}
 .copy{white-space:pre-wrap;background:var(--deep);border-radius:10px;padding:12px;max-height:180px;overflow:auto;font-size:15px;color:var(--dim)}
 @media(max-width:480px){.card .btn,.card .pri{flex:1 1 auto}}
+.list>li.talk{display:grid;gap:10px;padding:18px 0}.list>li.talk:first-child{padding-top:0}.list>li.talk:last-child{padding-bottom:0}

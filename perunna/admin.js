@@ -36,15 +36,16 @@ async function call(repo,path,opt={}){let r;
 const gh=(p,o)=>call(APP,p,o),send=(p,method,b)=>gh(p,{method,body:JSON.stringify(b)});
 
 async function load(){
- const [repo,issues,launch,rel,pulls]=await Promise.all([gh(''),gh('/issues?labels=admin&state=all&sort=updated&per_page=100'),gh('/issues?labels=launch&state=open&per_page=1'),gh('/releases?per_page=20'),gh('/pulls?state=open&sort=updated&direction=desc&per_page=10')]);
+ const [repo,issues,launch,rel,pulls,talk]=await Promise.all([gh(''),gh('/issues?labels=admin&state=all&sort=updated&per_page=100'),gh('/issues?labels=launch&state=open&per_page=1'),gh('/releases?per_page=20'),gh('/pulls?state=open&sort=updated&direction=desc&per_page=10'),gh('/issues/comments?sort=created&direction=desc&per_page=100')]);
+ const last={};for(const c of talk)if(c.user.login==repo.owner.login&&CLAUDE.test(c.body))last[c.issue_url.split('/').pop()]??=c;
  const pr=pulls.find(p=>p.head.repo&&p.head.repo.full_name==APP),ref=pr?pr.head.ref:repo.default_branch;
  const [runs,gradle]=await Promise.all([gh('/actions/runs?per_page=1&branch='+encodeURIComponent(ref)).catch(()=>null),gh('/contents/android/app/build.gradle?ref='+encodeURIComponent(ref),{raw:1}).then(b=>b.text()).catch(()=>'')]);
  const v=gradle.match(/versionName\s+["']([^"']+)/),c=gradle.match(/versionCode\s+(\d+)/);
- D={ref,pr:pr&&pr.number,owner:repo.owner.login,issues:issues.filter(i=>!i.pull_request&&i.user.login==repo.owner.login),launch:launch[0]||null,rel:rel.filter(r=>!r.draft&&r.assets.length),run:runs&&runs.workflow_runs[0]||null,ver:v?v[1]:'',code:c?c[1]:''}}
+ D={last,ref,pr:pr&&pr.number,owner:repo.owner.login,issues:issues.filter(i=>!i.pull_request&&i.user.login==repo.owner.login),launch:launch[0]||null,rel:rel.filter(r=>!r.draft&&r.assets.length),run:runs&&runs.workflow_runs[0]||null,ver:v?v[1]:'',code:c?c[1]:''}}
 const enter=async()=>{msg('Loading…');await load();$('login').hidden=$('setup').hidden=true;$('ed').hidden=$('out').hidden=false;msg('');draw();clearInterval(poll);poll=setInterval(refresh,60000)};
 /* quiet refresh once a minute, never while something is being written */
 const writing=()=>busy||made||[...document.querySelectorAll('#pane textarea,#pane input[type=file]')].some(x=>x.value)||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
-async function refresh(force){if(!D||!force&&(document.hidden||writing()))return;try{await load();if(!force&&writing())return;draw()}catch(e){if(force)msg(e.message,1)}}
+async function refresh(force){const lists=tab=='tell'&&!open;if(!D||busy||!force&&(document.hidden||!lists&&writing()))return;try{await load();if(!force&&tab=='tell'&&!open){fillTell();tabs();return}if(!force&&writing())return;draw()}catch(e){if(force)msg(e.message,1)}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 /* runs one action with the buttons off, and shows what went wrong */
 async function act(text,fn){if(busy)return;busy=1;const b=[...document.querySelectorAll('#pane button')].filter(x=>!x.disabled);b.forEach(x=>x.disabled=true);msg(text);try{await fn();return true}catch(e){msg(e.message,1)}finally{busy=0;b.forEach(x=>x.disabled=false)}}
@@ -83,12 +84,17 @@ function composer(){
    store.set(DRAFT,null);setSeen(n.number,0);ok=await ping(`new instruction #${n.number}`);text.value='';pic.i.value='';await load();draw();msg(sent(ok),'ok')})}},
   el('h2',{},'Tell Claude what to do'),el('label',{},'What do you want?',text),el('div',{className:'g2'},el('label',{},'Kind',type),el('label',{},'App version',ver)),
   el('div',{className:'g2'},el('label',{},'Level or screen (optional)',lvl),el('label',{},'Phone model (optional)',ph)),pic.box,el('div',{className:'row'},el('button',{className:'pri'},'Send to Claude')))}
-const itemRow=i=>{const s=status(i);return el('li',{},el('button',{className:'item',type:'button',onclick(){go('tell',i.number)}},el('b',{},i.title),el('small',{},when(i.created_at)+(fresh(i)?', new reply':i.comments?`, ${i.comments} ${i.comments==1?'message':'messages'}`:''))),el('span',{className:'st '+s[1]},s[0]))};
-function tellPane(){
- if(open)return thread(open);
- const L=D.issues.filter(i=>i.state=='open'),C=D.issues.filter(i=>i.state!='open');
- return[composer(),el('section',{className:'card'},el('h2',{},'Open instructions'),L.length?el('ul',{className:'list'},L.map(itemRow)):el('p',{className:'hint'},'Nothing is open. What you send appears here with its progress.')),
-  C.length?el('section',{className:'card'},el('details',{},el('summary',{},`Finished (${C.length})`),el('ul',{className:'list'},C.map(itemRow)))):null]}
+const itemRow=i=>{const s=status(i);return el('li',{},el('button',{className:'item',type:'button',onclick(){go('tell',i.number)}},el('b',{},i.title),el('small',{},when(i.created_at)+(fresh(i)?', new answer':''))),el('span',{className:'st '+s[1]},s[0]))};
+/* one instruction with Claude's last answer under it */
+const talkRow=(i,isNew)=>{const s=status(i),a=D.last[i.number];return el('li',{className:'talk'},el('div',{className:'row'},el('b',{className:'t'},i.title),el('span',{className:'st '+s[1]},s[0])),el('small',{},'You sent this on '+when(i.created_at)),
+ a?bubble(a.body,a.created_at):el('p',{className:'hint'},i.state=='open'?'No answer yet. It appears here by itself.':'No answer.'),
+ el('div',{className:'row'},el('button',{type:'button',onclick(){go('tell',i.number)}},'Open and reply'),isNew?el('button',{type:'button',onclick(){setSeen(i.number,i.comments);fillTell();tabs()}},'Mark as read'):null))};
+const news=el('div'),all=el('div');
+function fillTell(){const N=D.issues.filter(fresh),R=D.issues.filter(i=>!N.includes(i)),L=R.filter(i=>i.state=='open'),C=R.filter(i=>i.state!='open');
+ news.replaceChildren(...N.length?[el('section',{className:'card'},el('h2',{},N.length==1?'New answer':`New answers (${N.length})`),el('ul',{className:'list'},N.map(i=>talkRow(i,1))))]:[]);
+ all.replaceChildren(el('section',{className:'card'},el('h2',{},'Open instructions'),L.length?el('ul',{className:'list'},L.map(i=>talkRow(i))):el('p',{className:'hint'},'Nothing else is open. What you send appears here with its progress and the answer.')),
+  ...C.length?[el('section',{className:'card'},el('h2',{},'Finished'),el('ul',{className:'list'},C.slice(0,5).map(i=>talkRow(i))),C.length>5?el('details',{},el('summary',{},`Older ones (${C.length-5})`),el('ul',{className:'list'},C.slice(5).map(itemRow))):null)]:[])}
+function tellPane(){if(open)return thread(open);fillTell();return[news,composer(),all]}
 
 /* shows message text safely: bold, web links and pictures, everything else as plain text */
 function rich(s){const pics=[],t=s.replace(/<!--[\s\S]*?-->/g,'').replace(/!\[([^\]]*)\]\((?:https:\/\/github\.com\/[^)\s]*?\/)?(inbox\/[\w.-]+\.jpg)[^)]*\)/g,(m,a,p)=>{pics.push([a,p]);return''}).trim(),p=el('div',{className:'txt'});
@@ -137,7 +143,7 @@ function homePane(){const r=D.rel[0],b=D.run,S=steps(),left=S.filter(s=>s[1]==' 
  const build=!b?null:b.status!='completed'?'New files are being made now. That takes about 12 minutes.':b.conclusion=='success'?null:b.conclusion=='cancelled'?null:'The last build failed. Claude has to fix it before new files appear.';
  return[el('section',{className:'card'},el('h2',{},'Newest version'),el('div',{className:'big'},cur||D.ver||'None yet'),el('p',{className:'hint'},[cur?'Files ready since '+when(relDate(r))+'.':'Its files are not ready yet.',D.ver&&cur&&D.ver!=cur?`Version ${D.ver} is being worked on.`:'',build].filter(Boolean).join(' ')),
    el('div',{className:'row'},el('button',{className:'pri',type:'button',onclick(){go('files')}},'Get the files'),el('button',{type:'button',onclick(){go('tell')}},'Give an instruction'),el('button',{type:'button',async onclick(){msg('Refreshing…');await refresh(1);if($('msg').className!='e')msg('Up to date.','ok')}},'Refresh'))),
-  need.length?el('section',{className:'card'},el('h2',{},'Waiting for you'),el('ul',{className:'list'},need.map(itemRow))):null,
+  need.length?el('section',{className:'card'},el('h2',{},'Answers for you'),el('ul',{className:'list'},need.map(i=>talkRow(i)))):null,
   work.length?el('section',{className:'card'},el('h2',{},'With Claude'),el('ul',{className:'list'},work.map(itemRow))):null,
   el('section',{className:'card'},el('h2',{},left.length?'Next steps to launch':'Launch list finished'),left.length?el('ul',{className:'list'},left.slice(0,3).map(s=>el('li',{},s[2]))):null,el('p',{className:'hint'},`${S.length-left.length} of ${S.length} steps done`),el('div',{className:'row'},el('button',{type:'button',onclick(){go('launch')}},'Open the launch list'))),
   el('section',{className:'card'},el('h2',{},'Shortcuts'),el('ul',{className:'list'},[['Play Console','https://play.google.com/console/'],['AdMob','https://apps.admob.com/'],['Game website','https://crunchstudio.customercareone.com/'],['Privacy policy','https://crunchstudio.customercareone.com/privacy-policy.html'],['Builds on GitHub',`https://github.com/${APP}/actions`]].map(([t,h])=>el('li',{},el('a',{href:h,target:'_blank',rel:'noopener'},t)))))]}
@@ -160,7 +166,7 @@ function loginPane(){
 /* ---------- drawing ---------- */
 const P={home:['Overview',homePane],tell:['Instructions',tellPane],files:['Files',filesPane],launch:['Launch list',launchPane],login:['Login',loginPane]};
 const go=(t,n)=>{tab=t;open=n||null;msg('');draw();scrollTo(0,0)};
-const tabs=()=>{const n=waiting(),f=document.activeElement?.dataset?.t;$('tabs').replaceChildren(...Object.keys(P).map(k=>el('button',{role:'tab',type:'button','data-t':k,'aria-selected':String(k==tab),onclick(){go(k)}},P[k][0],k=='tell'&&n?el('span',{className:'dot','aria-label':n+' waiting for you'},String(n)):null)));if(f)$('tabs').querySelector(`[data-t=${f}]`)?.focus({preventScroll:true})};
+const tabs=()=>{const n=waiting();document.title=(n?`(${n}) `:'')+'Admin | Crunch Studio';const f=document.activeElement?.dataset?.t;$('tabs').replaceChildren(...Object.keys(P).map(k=>el('button',{role:'tab',type:'button','data-t':k,'aria-selected':String(k==tab),onclick(){go(k)}},P[k][0],k=='tell'&&n?el('span',{className:'dot','aria-label':n+' waiting for you'},String(n)):null)));if(f)$('tabs').querySelector(`[data-t=${f}]`)?.focus({preventScroll:true})};
 function draw(){tabs();$('pane').replaceChildren(...P[tab][1]().flat().filter(Boolean));const s=$('tabs').querySelector('[aria-selected=true]');$('tabs').scrollLeft=s.offsetLeft-$('tabs').offsetLeft-40}
 
 /* ---------- sign in and out ---------- */
