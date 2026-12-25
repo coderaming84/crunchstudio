@@ -2,9 +2,10 @@
 {
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,TAU=Math.PI*2,$=i=>document.getElementById(i);
 
-/* ---------- the scene: friends run over a planet towards you, tap one to squish it ---------- */
+/* ---------- the scene: friends run over a planet towards you; as in the game, a tap counts only while a friend is in the ring ---------- */
 const cv=$('scene'),c=cv.getContext('2d'),art=new Image(),kitty=new Image(),CW=174,CH=188,WORDS=['BOING','SQUEAK','CRUNCH','POP'],COL=['#ffc44d','#ff8fd3','#5fe9ff','#c9b4ff'];
-let W=0,H=0,back=null,run=[],bits=[],score=0,t=0,last=0,raf=0,next=0,turn=0,seenIt=true,sound=true,ac=null;
+const FROM=.93,TO=1.08,inRing=f=>!f.sq&&!f.off&&f.z>=FROM&&f.z<=TO;
+let W=0,H=0,back=null,run=[],bits=[],score=0,streak=0,tap=[-9,-9,-9],t=0,last=0,raf=0,next=0,turn=0,seenIt=true,sound=true,ac=null;
 const wide=()=>W>900,cx=()=>wide()?W*.7:W*.5,hor=()=>H*.61,near=()=>H*(wide()?.93:.9),laneW=()=>wide()?Math.min(W*.13,185):W*.29;
 /* z: 0 far away on the horizon, 1 at the ring close to you */
 const at=(lane,z)=>{const k=.13+.87*z*z;return{x:cx()+lane*laneW()*k,y:hor()+(near()-hor())*(k-.13)/.87,k}};
@@ -40,7 +41,9 @@ function friend(f){
 function frame(now){
  const dt=Math.min(.05,(now-last)/1000||0);last=now;t+=dt;const d=cv.width/W;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);c.drawImage(back,0,0);c.setTransform(d,0,0,d,0,0);
  if(kitty.complete&&kitty.naturalWidth){const h=wide()?H*.2:H*.12,w=h*238/330,x=(wide()?W*.66:W*.34)+Math.sin(t*.45)*(wide()?W*.05:W*.12),y=hor()-h*(wide()?1.32:1.12)+Math.sin(t*1.7)*7;c.drawImage(kitty,x-w/2,y,w,h)}
- if(!calm){if(t>next){spawn(0);next=t+(wide()?1.05:1.2)}for(const f of run)if(!f.sq&&!f.off){f.z+=dt*(.27+Math.min(.12,score*.004));if(f.z>1.05){f.off=t;}}}
+ if(!calm){if(t>next){spawn(0);next=t+(wide()?1.05:1.2)}for(const f of run)if(!f.sq&&!f.off){f.z+=dt*(.3+Math.min(.12,score*.004));if(f.z>TO){f.off=t;if(streak){streak=0;tell()}}}}
+ /* the ring lights up while a friend is in it */
+ for(const l of[-1,0,1]){const on=run.some(f=>f.lane===l&&inRing(f)),u=(t-tap[l+1])/.25;if(!on&&u>1)continue;const p=at(l,1),q=laneW()*.42,k=['#ff5fc4','#ffc44d','#5fe9ff'][l+1];c.beginPath();c.ellipse(p.x,p.y,q*.86,q*.27,0,0,TAU);if(on){c.globalAlpha=.55;c.fillStyle=k;c.fill()}c.globalAlpha=1;c.lineWidth=on?8:5;c.strokeStyle=on?'#fff':k;c.stroke();if(u<1){c.globalAlpha=1-u;c.lineWidth=5;c.strokeStyle='#fff';c.beginPath();c.ellipse(p.x,p.y,q*(.86+u*.35),q*(.27+u*.11),0,0,TAU);c.stroke();c.globalAlpha=1}}
  run=run.filter(f=>!(f.sq&&t-f.sq>1.1)&&!(f.off&&t-f.off>1.3));run.sort((a,b)=>a.z-b.z).forEach(friend);
  bits=bits.filter(b=>t-b.t<.9);for(const b of bits){const u=t-b.t;c.globalAlpha=1-u/.9;if(b.s){c.save();c.translate(b.x,b.y-u*70);c.rotate(-.08);c.font='800 '+(wide()?34:26)+'px Unbounded,sans-serif';c.textAlign='center';c.lineWidth=8;c.lineJoin='round';c.strokeStyle='#1b0f45';c.strokeText(b.s,0,0);c.fillStyle=b.c;c.fillText(b.s,0,0);c.restore()}else{c.fillStyle=b.c;c.beginPath();c.arc(b.x+b.vx*u,b.y+b.vy*u+420*u*u,b.r,0,TAU);c.fill()}}c.globalAlpha=1;
  raf=seenIt&&!document.hidden&&(!calm||bits.length||run.some(f=>f.sq))?requestAnimationFrame(frame):0}
@@ -49,12 +52,16 @@ const go=()=>{if(!raf&&art.complete&&W){last=performance.now();raf=requestAnimat
 function squish(k){if(!sound)return;try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();const n=ac.currentTime+.01,g=ac.createGain();g.connect(ac.destination);g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.32,n+.012);g.gain.exponentialRampToValueAtTime(.0001,n+[.42,.2,.16,.13][k]);
  if(k==2){const b=ac.createBuffer(1,ac.sampleRate*.17,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(Math.random()<.13?1:.12);const s=ac.createBufferSource();s.buffer=b;s.connect(g);s.start(n);return}
  const o=ac.createOscillator(),[a,z,e]=[[190,95,.36],[620,1250,.13],0,[330,880,.09]][k];o.type=k==1?'triangle':'sine';o.frequency.setValueAtTime(a,n);o.frequency.exponentialRampToValueAtTime(z,n+e);if(!k){const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=17;lg.gain.value=46;l.connect(lg).connect(o.frequency);l.start(n);l.stop(n+.45)}o.connect(g);o.start(n);o.stop(n+.46)}catch(e){}}
-cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let hit=null,bd=1e9;
- for(const f of run){if(f.sq||f.off)continue;const p=at(f.lane,f.z),s=size()*p.k,d=Math.hypot(x-p.x,y-(p.y-CH*s*.5));if(d<Math.max(44,CH*s*.62)&&d<bd){bd=d;hit=f}}
- if(!hit)return;const p=at(hit.lane,hit.z),k=hit.who%4;hit.sq=t;score++;$('score').textContent=score==1?'1 friend squished':score+' friends squished';bits.push({t,x:p.x,y:p.y-CH*size()*p.k*.75,s:WORDS[k]+'!',c:COL[k]});for(let i=0;i<14;i++)bits.push({t,x:p.x,y:p.y-20*p.k,vx:(Math.random()-.5)*430*p.k,vy:-(90+Math.random()*260)*p.k,r:(2+Math.random()*5)*p.k,c:COL[i%4]});squish(k);if(calm)spawn(hit.z);go()});
+const tell=()=>{$('score').textContent=score?`${score} squished`+(streak>1?`, ${streak} in a row`:''):'Tap the circle when a friend is in it'};
+/* a tap belongs to the lane under the finger. It squishes the friend in that ring; anywhere else it only says why not */
+function press(l){tap[l+1]=t;const p=at(l,1),f=run.find(f=>f.lane===l&&inRing(f)),say=(s,k,y=0)=>bits.push({t,x:p.x,y:p.y-CH*size()*.75+y,s,c:k});
+ if(!f){const n=run.some(f=>f.lane===l&&!f.sq&&!f.off&&f.z>.45);say(n?'Too early':'Nobody here','#fff',50);if(streak){streak=0;tell()}go();return}
+ const q=at(l,f.z),k=f.who%4;f.sq=t;score++;streak++;tell();say(WORDS[k]+'!',COL[k]);for(let i=0;i<14;i++)bits.push({t,x:q.x,y:q.y-20,vx:(Math.random()-.5)*430,vy:-(90+Math.random()*260),r:2+Math.random()*5,c:COL[i%4]});squish(k);if(calm)run.push({lane:l,z:1,i:turn*3%8,who:turn++,sq:0,off:0});go()}
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(y<hor())return;let l=0,bd=1e9;for(const i of[-1,0,1]){const d=Math.abs(x-at(i,1).x);if(d<bd){bd=d;l=i}}const p=at(l,1);if(bd<laneW()*.5&&y>p.y-CH*size()&&y<p.y+laneW()*.3)press(l);else if(!bits.some(b=>b.s)){bits.push({t,x:at(0,1).x,y:near()-CH*size()*.75+50,s:'Tap in the circle',c:'#fff'});go()}});
+addEventListener('keydown',e=>{const l={ArrowLeft:-1,ArrowDown:0,ArrowRight:1,1:-1,2:0,3:1}[e.key];if(l==null||!seenIt||e.key=='ArrowDown'||/INPUT|TEXTAREA/.test(e.target.tagName))return;press(l)});
 $('snd').addEventListener('click',()=>{sound=!sound;$('snd').textContent=sound?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',sound)});
 const size0=()=>{if(cv.clientWidth==W&&Math.abs(cv.clientHeight-H)<2)return;paint();if(raf){cancelAnimationFrame(raf);raf=0}go()};
-art.onload=()=>{paint();[.98,.8,.55,.28].forEach(spawn);next=.7;go()};art.src='/img/friends.webp';kitty.src='/img/boss5.webp';kitty.onload=go;
+art.onload=()=>{paint();(calm?[1,.8,.55,.28]:[.8,.55,.28]).forEach(spawn);next=.7;go()};art.src='/img/friends.webp';kitty.src='/img/boss5.webp';kitty.onload=go;
 new ResizeObserver(()=>{if(art.complete&&art.naturalWidth)size0()}).observe(cv);
 new IntersectionObserver(e=>{seenIt=e[0].isIntersecting;if(seenIt)go()}).observe(cv);document.addEventListener('visibilitychange',()=>{if(!document.hidden)go()});
 
