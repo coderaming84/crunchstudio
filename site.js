@@ -52,18 +52,21 @@ const go=()=>{if(!raf&&art.complete&&W){last=performance.now();raf=requestAnimat
    touch or key anywhere on the page and then stays awake, because waking it is what makes a first sound late. */
 const SND=[];
 const AC=window.AudioContext||window.webkitAudioContext,OC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
-if(OC)[.42,.17,.16,.12].forEach((d,k)=>{const o=new OC(1,Math.ceil(44100*d),44100),g=o.createGain();g.connect(o.destination);g.gain.setValueAtTime(.55,0);g.gain.exponentialRampToValueAtTime(.4,d*.35);g.gain.exponentialRampToValueAtTime(.001,d);
+/* 0 to 3 are the four squishes, 4 is the soft tock of a tap that hit nobody */
+if(OC)[.42,.17,.16,.12,.09].forEach((d,k)=>{const o=new OC(1,Math.ceil(44100*d),44100),g=o.createGain();g.connect(o.destination);g.gain.setValueAtTime(k==4?.3:.55,0);g.gain.exponentialRampToValueAtTime(k==4?.12:.4,d*.35);g.gain.exponentialRampToValueAtTime(.001,d);
  const nz=o.createBuffer(1,o.length,44100),a=nz.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(k==2?(Math.random()<.13?1:.12):Math.exp(-i/90)*.5);const n=o.createBufferSource();n.buffer=nz;n.connect(g);n.start(0);
- if(k!=2){const v=o.createOscillator(),[f,z,e]=[[260,95,.36],[620,1250,.13],0,[330,880,.09]][k];v.type=k==1?'triangle':'sine';v.frequency.setValueAtTime(f,0);v.frequency.exponentialRampToValueAtTime(z,e);if(!k){const l=o.createOscillator(),lg=o.createGain();l.frequency.value=17;lg.gain.value=46;l.connect(lg).connect(v.frequency);l.start(0)}v.connect(g);v.start(0)}
+ if(k!=2){const v=o.createOscillator(),[f,z,e]=[[260,95,.36],[620,1250,.13],0,[330,880,.09],[230,130,.08]][k];v.type=k==1?'triangle':'sine';v.frequency.setValueAtTime(f,0);v.frequency.exponentialRampToValueAtTime(z,e);if(!k){const l=o.createOscillator(),lg=o.createGain();l.frequency.value=17;lg.gain.value=46;l.connect(lg).connect(v.frequency);l.start(0)}v.connect(g);v.start(0)}
  o.oncomplete=e=>{SND[k]=e.renderedBuffer};o.startRendering()});
 const wake=()=>{if(!sound||!AC)return;try{if(!ac)ac=new AC({latencyHint:'interactive'});if(ac.state!='running')ac.resume()}catch(e){}};
 for(const e of['pointerdown','keydown','touchstart'])addEventListener(e,wake,{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
-function squish(k){if(!sound||!ac||!SND[k])return;const s=ac.createBufferSource();s.buffer=SND[k];s.playbackRate.value=.94+Math.random()*.12;s.connect(ac.destination);s.start()}
+/* a phone can let the sound engine stand still although it says that it runs, for example after headphones were connected: then the next tap gets a new one */
+let at0=-1,stuck=0;const alive=()=>{const c=ac;at0=c.currentTime;clearTimeout(stuck);stuck=setTimeout(()=>{if(ac===c&&!document.hidden&&c.currentTime===at0){ac=null;try{c.close()}catch(e){}}},400)};
+function squish(k){if(!sound||!ac||!SND[k])return;alive();const s=ac.createBufferSource();s.buffer=SND[k];s.playbackRate.value=.94+Math.random()*.12;s.connect(ac.destination);s.start()}
 const tell=()=>{$('score').textContent=score?`${score} squished`+(streak>1?`, ${streak} in a row`:''):'Tap the circle when a friend is in it'};
 /* a tap belongs to the lane under the finger. It squishes the friend in that ring; anywhere else it only says why not */
 function press(l){tap[l+1]=t;const p=at(l,1),f=run.find(f=>f.lane===l&&inRing(f)),say=(s,k,y=0)=>bits.push({t,x:p.x,y:p.y-CH*size()*.75+y,s,c:k});
- if(!f){const n=run.some(f=>f.lane===l&&!f.sq&&!f.off&&f.z>.45);say(n?'Too early':'Nobody here','#fff',50);if(streak){streak=0;tell()}go();return}
+ if(!f){const n=run.some(f=>f.lane===l&&!f.sq&&!f.off&&f.z>.45);squish(4);say(n?'Too early':'Nobody here','#fff',50);if(streak){streak=0;tell()}go();return}
  const q=at(l,f.z),k=f.who%4;squish(k);f.sq=t;score++;streak++;tell();say(WORDS[k]+'!',COL[k]);for(let i=0;i<14;i++)bits.push({t,x:q.x,y:q.y-20,vx:(Math.random()-.5)*430,vy:-(90+Math.random()*260),r:2+Math.random()*5,c:COL[i%4]});if(calm)run.push({lane:l,z:1,i:turn*3%8,who:turn++,sq:0,off:0});go()}
 cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(y<hor())return;let l=0,bd=1e9;for(const i of[-1,0,1]){const d=Math.abs(x-at(i,1).x);if(d<bd){bd=d;l=i}}const p=at(l,1);if(bd<laneW()*.5&&y>p.y-CH*size()&&y<p.y+laneW()*.3)press(l);else if(!bits.some(b=>b.s)){bits.push({t,x:at(0,1).x,y:near()-CH*size()*.75+50,s:'Tap in the circle',c:'#fff'});go()}});
 addEventListener('keydown',e=>{const l={ArrowLeft:-1,ArrowDown:0,ArrowRight:1,1:-1,2:0,3:1}[e.key];if(l==null||!seenIt||e.key=='ArrowDown'||/INPUT|TEXTAREA/.test(e.target.tagName))return;press(l)});
